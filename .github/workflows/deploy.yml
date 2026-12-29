@@ -20,6 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: withastro/action@v6
+        env:
+          SITE_URL: https://nico-ferrero.github.io
+          BASE_PATH: /mazos-custom
         with:
           package-manager: pnpm@12.31.0
           node-version: 24
