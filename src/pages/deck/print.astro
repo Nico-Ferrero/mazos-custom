@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageBanner from '@/features/page-art/components/PageBanner.astro';
+
+// Route: /deck/print?id=<deck-id>
+---
+
+<BaseLayout title="Print deck · Mazos Custom">
+	<PageBanner
+		cardName="Copy Artifact"
+		title="Print deck"
+		description="Paper size, playtest watermark and basic lands options, then download the PDF."
+	/>
+	{/* TODO: <PdfExport client:load /> from features/pdf-export */}
+</BaseLayout>

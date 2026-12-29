@@ -1,0 +1,19 @@
+---
+import { withBase } from '@/shared/lib/paths';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageBanner from '@/features/page-art/components/PageBanner.astro';
+import { DeckImport } from '@/features/deck-import/components/DeckImport';
+import { PageTrail } from '@/shared/components/PageTrail';
+---
+
+<BaseLayout title="Import list · Mazos Custom">
+	<div class="flex flex-col gap-6">
+		<PageTrail parent={{ label: 'My decks', href: withBase('/decks') }} back={{ label: 'My decks', href: withBase('/decks') }} current="Import list" />
+		<PageBanner
+			cardName="Scroll Rack"
+			title="Import a deck list"
+			description="Paste a list (for example 4 Lightning Bolt) and resolve every card at once."
+		/>
+		<DeckImport client:load />
+	</div>
+</BaseLayout>

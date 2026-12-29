@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DeckView } from '@/features/decks/components/DeckView';
+
+// Route: /deck?id=<deck-id>. Decks live in IndexedDB, so they are loaded client-side.
+---
+
+<BaseLayout title="Deck · Mazos Custom" width="wide" fill>
+	{/* TODO: replace with the full <DeckEditor client:load /> from features/decks */}
+	<DeckView client:load />
+</BaseLayout>

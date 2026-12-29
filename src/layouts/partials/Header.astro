@@ -1,0 +1,44 @@
+---
+import { HeaderSearch } from '@/features/card-search/components/HeaderSearch';
+import { buttonVariants } from '@/shared/ui/button';
+import { stripBase, withBase } from '@/shared/lib/paths';
+
+// Site-relative paths: compared with the current page, then prefixed with the base when rendered.
+const links = [
+	{ href: '/decks', label: 'My decks' },
+	{ href: '/deck/import', label: 'Import list' },
+	{ href: '/search', label: 'Search cards' },
+	{ href: '/settings', label: 'Settings' },
+];
+
+const currentPath = (stripBase(Astro.url.pathname) ?? Astro.url.pathname).replace(/\/$/, '') || '/';
+// The search page has its own search field.
+const showSearch = currentPath !== '/search';
+---
+
+<header class="border-b">
+	<div class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3">
+		<a href={withBase('/')} class="font-heading text-lg font-bold">Mazos Custom</a>
+		{showSearch && <HeaderSearch client:idle className="hidden md:block" />}
+		<nav aria-label="Main">
+			<ul class="flex flex-wrap items-center gap-1">
+				{
+					links.map(({ href, label }) => {
+						const isActive = currentPath === href;
+						return (
+							<li>
+								<a
+									href={withBase(href)}
+									aria-current={isActive ? 'page' : undefined}
+									class={buttonVariants({ variant: isActive ? 'secondary' : 'ghost', size: 'sm' })}
+								>
+									{label}
+								</a>
+							</li>
+						);
+					})
+				}
+			</ul>
+		</nav>
+	</div>
+</header>

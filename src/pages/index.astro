@@ -1,0 +1,46 @@
+---
+import { withBase } from '@/shared/lib/paths';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { buttonVariants } from '@/shared/ui/button';
+import { scryfallApi } from '@/core/api/scryfall.client';
+import { fetchHeroCards } from '@/features/home/hero-cards';
+import HeroHand from '@/features/home/components/HeroHand.astro';
+
+const heroCards = await fetchHeroCards(scryfallApi);
+
+const steps = [
+	{ title: '1. Find', text: 'Search the full Scryfall catalog or paste a deck list.' },
+	{ title: '2. Customize', text: 'Replace the artwork and the name. Abilities stay as the original.' },
+	{ title: '3. Print', text: 'Export a print-ready PDF: real card size, 9 cards per sheet.' },
+];
+---
+
+<BaseLayout title="Mazos Custom">
+	<section class="grid items-center gap-10 py-10 md:grid-cols-2">
+		<div class="flex flex-col gap-5">
+			<h1 class="font-heading text-4xl font-bold tracking-tight md:text-5xl">
+				Your cards, your art, your table
+			</h1>
+			<p class="max-w-prose text-lg text-muted-foreground">
+				Pick any card from Scryfall, give it the artwork and name you want, keep its rules text,
+				and print the whole deck for game night.
+			</p>
+			<div class="flex flex-wrap gap-3">
+				<a href={withBase('/search')} class={buttonVariants({ size: 'lg' })}>Search cards</a>
+				<a href={withBase('/deck/import')} class={buttonVariants({ variant: 'outline', size: 'lg' })}>Import a list</a>
+			</div>
+		</div>
+		<HeroHand cards={heroCards} />
+	</section>
+
+	<section class="grid gap-6 border-t pt-8 sm:grid-cols-3">
+		{
+			steps.map(({ title, text }) => (
+				<article class="flex flex-col gap-1">
+					<h2 class="font-heading text-lg font-semibold text-primary">{title}</h2>
+					<p class="text-sm text-muted-foreground">{text}</p>
+				</article>
+			))
+		}
+	</section>
+</BaseLayout>

@@ -1,0 +1,15 @@
+---
+import { withBase } from '@/shared/lib/paths';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageBanner from '@/features/page-art/components/PageBanner.astro';
+---
+
+<BaseLayout title="Page not found · Mazos Custom">
+	<div class="flex flex-col gap-6">
+		<PageBanner cardName="Lost in the Woods" title="Page not found" description="This page does not exist." />
+		<p>
+			<a href={withBase('/')} class="text-primary underline underline-offset-4">Back to home</a> or
+			<a href={withBase('/search')} class="text-primary underline underline-offset-4">search cards</a>.
+		</p>
+	</div>
+</BaseLayout>

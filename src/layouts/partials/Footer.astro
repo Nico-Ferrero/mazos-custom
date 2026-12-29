@@ -1,0 +1,41 @@
+---
+interface Props {
+	// On viewport-filling pages the footer shrinks to one line on large screens.
+	compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+const year = new Date().getFullYear();
+const linkClass = 'underline underline-offset-2';
+---
+
+<footer class="border-t">
+	<div
+		class:list={[
+			'mx-auto flex w-full max-w-6xl flex-col gap-1 px-6 py-6 text-xs text-muted-foreground',
+			compact && 'lg:hidden',
+		]}
+	>
+		<p>
+			Card data and images provided by
+			<a href="https://scryfall.com" rel="noopener" class={linkClass}>Scryfall</a>.
+		</p>
+		<p>
+			Mazos Custom is unofficial Fan Content permitted under the
+			<a href="https://company.wizards.com/en/legal/fancontentpolicy" rel="noopener" class={linkClass}
+				>Fan Content Policy</a
+			>. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards
+			of the Coast. ©Wizards of the Coast LLC.
+		</p>
+		<p>Proxies are for personal, non-commercial play only. © {year} Mazos Custom</p>
+	</div>
+	{
+		compact && (
+			<p class="mx-auto hidden w-full max-w-(--breakpoint-2xl) truncate px-6 py-2 text-xs text-muted-foreground lg:block">
+				Card data and images by <a href="https://scryfall.com" rel="noopener" class={linkClass}>Scryfall</a>.
+				Unofficial Fan Content under the <a href="https://company.wizards.com/en/legal/fancontentpolicy" rel="noopener" class={linkClass}>Fan Content Policy</a>,
+				not approved/endorsed by Wizards. ©Wizards of the Coast LLC. Proxies for personal play only. © {year} Mazos Custom
+			</p>
+		)
+	}
+</footer>

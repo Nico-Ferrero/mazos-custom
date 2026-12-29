@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CardDetails } from '@/features/card-details/components/CardDetails';
+
+// Route: /card?id=<scryfall-id>. Cards are resolved client-side; the catalog is too large to prerender.
+---
+
+<BaseLayout title="Card details · Mazos Custom">
+	<CardDetails client:load />
+</BaseLayout>

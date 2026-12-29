@@ -1,0 +1,72 @@
+---
+import type { HeroCard } from '../hero-cards';
+
+interface Props {
+	cards: HeroCard[];
+}
+
+const { cards } = Astro.props;
+const middle = (cards.length - 1) / 2;
+---
+
+{
+	cards.length > 0 && (
+		<div class="hand" role="img" aria-label={`A hand of Magic cards: ${cards.map((c) => c.name).join(', ')}`}>
+			{cards.map((card, index) => (
+				<img
+					src={card.imageUrl}
+					alt=""
+					title={`${card.name}, illustrated by ${card.artist}`}
+					width="488"
+					height="680"
+					loading="eager"
+					decoding="async"
+					class="card"
+					style={`--offset: ${index - middle}`}
+				/>
+			))}
+		</div>
+	)
+}
+
+<style>
+	.hand {
+		position: relative;
+		width: 100%;
+		max-width: 34rem;
+		aspect-ratio: 4 / 3;
+		margin-inline: auto;
+	}
+
+	.card {
+		position: absolute;
+		left: 50%;
+		bottom: 0;
+		width: 38%;
+		height: auto;
+		border-radius: 4.75% / 3.5%;
+		box-shadow: 0 1.5rem 2.5rem -1rem rgb(0 0 0 / 0.6);
+		transform-origin: 50% 120%;
+		transform: translateX(-50%) rotate(calc(var(--offset) * 9deg)) translateY(calc(var(--offset) * var(--offset) * 2%));
+		animation: fan-out 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+		transition: transform 200ms ease-out;
+	}
+
+	.card:hover {
+		z-index: 1;
+		transform: translateX(-50%) rotate(calc(var(--offset) * 9deg)) translateY(-8%);
+	}
+
+	@keyframes fan-out {
+		from {
+			transform: translateX(-50%) rotate(0deg);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.card {
+			animation: none;
+			transition: none;
+		}
+	}
+</style>

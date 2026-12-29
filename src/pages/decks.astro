@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageBanner from '@/features/page-art/components/PageBanner.astro';
+import { DeckList } from '@/features/decks/components/DeckList';
+
+// Decks live in IndexedDB, so the list is loaded client-side.
+---
+
+<BaseLayout title="My decks · Mazos Custom">
+	<PageBanner
+		cardName="Library of Alexandria"
+		title="My decks"
+		description="Your decks, stored in this browser (IndexedDB). Create, rename, duplicate or delete them."
+	/>
+	<DeckList client:load />
+</BaseLayout>

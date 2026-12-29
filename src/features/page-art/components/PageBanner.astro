@@ -1,0 +1,131 @@
+---
+import { scryfallApi } from '@/core/api/scryfall.client';
+import { fetchArtCrop } from '../art-crop';
+
+interface Props {
+	cardName: string;
+	title: string;
+	description?: string;
+}
+
+const { cardName, title, description } = Astro.props;
+// Build time: one request per page. A failure renders the same title block without art.
+const art = await fetchArtCrop(scryfallApi, cardName);
+---
+
+<header class:list={['banner', art && 'has-art']}>
+	{
+		art && (
+			<img
+				src={art.artUrl}
+				alt=""
+				width="626"
+				height="457"
+				loading="eager"
+				decoding="async"
+				fetchpriority="high"
+				class="art"
+			/>
+		)
+	}
+	<div class="content">
+		<h1 class="font-heading text-2xl font-bold text-balance md:text-3xl">{title}</h1>
+		{description && <p class="max-w-prose text-pretty text-muted-foreground">{description}</p>}
+	</div>
+	{
+		art && (
+			<p class="credit">
+				<a href={art.scryfallUri} target="_blank" rel="noreferrer">
+					Art: {art.name} by {art.artist}
+				</a>
+			</p>
+		)
+	}
+</header>
+
+<style>
+	.banner {
+		position: relative;
+		display: grid;
+		align-content: end;
+		gap: 0.5rem;
+		isolation: isolate;
+		overflow: clip;
+		border-radius: var(--radius-xl);
+		padding: 1.25rem;
+	}
+
+	.banner.has-art {
+		min-block-size: clamp(7.5rem, 5rem + 8vw, 10rem);
+		/* Room for the credit in the top corner. */
+		padding-block-start: 2.25rem;
+		border: 1px solid var(--border);
+	}
+
+	.art {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+		object-position: 50% 30%;
+	}
+
+	/* Scrim from the theme background so the title reads on any art. */
+	.has-art::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background:
+			linear-gradient(
+				to top,
+				var(--background) 0%,
+				color-mix(in oklch, var(--background) 75%, transparent) 45%,
+				color-mix(in oklch, var(--background) 20%, transparent) 100%
+			),
+			linear-gradient(to right, color-mix(in oklch, var(--background) 60%, transparent), transparent 70%);
+	}
+
+	.banner:not(.has-art) {
+		padding: 0;
+	}
+
+	.content {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	.credit {
+		position: absolute;
+		inset-block-start: 0.5rem;
+		inset-inline-end: 0.75rem;
+		font-size: 0.75rem;
+		color: var(--muted-foreground);
+	}
+
+	.credit a {
+		border-radius: var(--radius-sm);
+		background: color-mix(in oklch, var(--background) 70%, transparent);
+		padding: 0.125rem 0.5rem;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.credit a:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.credit a:hover {
+			color: var(--foreground);
+		}
+	}
+
+	.credit a:active {
+		color: var(--foreground);
+	}
+</style>
