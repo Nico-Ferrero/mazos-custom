@@ -4,6 +4,8 @@ import type { ScryfallCard } from '@/core/api/scryfall.types';
 import { getCardFaces, type CardFaceView } from '@/features/card-details/card-details';
 import { getStats } from '@/features/card-details/components/CardFacePanel';
 import { RulesText, SymbolText } from '@/features/card-details/components/SymbolText';
+import { getCustomTypeLine } from '@/features/card-custom/type-line';
+import { useCustomCardImage } from '@/features/card-custom/use-custom-card-image';
 import { cn } from '@/shared/lib/utils';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/shared/ui/hover-card';
 import { Separator } from '@/shared/ui/separator';
@@ -52,7 +54,8 @@ export function CardPreview({ card, className, children }: CardPreviewProps) {
 
 function CardPreviewBody({ card }: { card: DeckCard }) {
 	const state = useCardPreview(card.scryfallId);
-	const image = getDeckCardImage(card);
+	const custom = useCustomCardImage(card);
+	const image = custom.status === 'ready' ? { src: custom.url, srcSet: undefined } : getDeckCardImage(card);
 
 	return (
 		<div className="flex gap-3">
@@ -77,6 +80,11 @@ function CardPreviewBody({ card }: { card: DeckCard }) {
 					<p className="text-xs text-muted-foreground">Scryfall no longer lists this card.</p>
 				)}
 				{state.status === 'success' && <PreviewDetails card={state.card} />}
+				{card.customSubtypes !== undefined && (
+					<p className="text-xs text-muted-foreground">
+						Printed as: {getCustomTypeLine(card.card.type_line, card.customSubtypes)}
+					</p>
+				)}
 			</div>
 		</div>
 	);

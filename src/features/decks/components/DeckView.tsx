@@ -1,16 +1,21 @@
 import { withBase } from '@/shared/lib/paths';
-import { CircleAlertIcon, LayersIcon } from 'lucide-react';
+import { CircleAlertIcon, LayersIcon, PencilIcon, PrinterIcon } from 'lucide-react';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/shared/lib/utils';
+import { scryfallApi, spaceScryfallRequest } from '@/core/api/scryfall.client';
+import { getCardEditorHref, isCustomized } from '@/features/card-custom/customization';
+import { isCustomizable } from '@/features/card-custom/card-styles';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
+import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/shared/ui/empty';
 import { Label } from '@/shared/ui/label';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { Switch } from '@/shared/ui/switch';
 import { PageTrail } from '@/shared/components/PageTrail';
-import { readDeckDensity, writeDeckDensity, type DeckDensity } from '../deck-density';
-import { getDeck } from '../deck-repository';
+import { DEFAULT_DECK_DENSITY, readDeckDensity, writeDeckDensity, type DeckDensity } from '../deck-density';
+import { getDeck, refreshCardSnapshots } from '../deck-repository';
+import { backfillDeckSnapshots } from '../snapshot-backfill';
 import { getDeckCardKey, getDeckImageTiles } from '../deck-images';
 import { countCards, groupBySection } from '../deck-sections';
 import type { Deck, DeckCard } from '../deck.types';
@@ -40,9 +45,9 @@ export function DeckView() {
 	const [state, setState] = useState<DeckState>({ status: 'loading' });
 	// The card under the pointer (or focus), shared by the list and the image grid.
 	const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
-	// Read once on mount; safe for hydration because the server markup (the loading
-	// skeleton) does not depend on it, and the deck itself only renders client-side.
-	const [density, setDensity] = useState<DeckDensity>(() => readDeckDensity());
+	// Starts at the default so the server markup and the first client render match;
+	// the stored choice is applied right after mount.
+	const [density, setDensity] = useState<DeckDensity>(DEFAULT_DECK_DENSITY);
 	const compact = density === 'compact';
 	const [openDialog, setOpenDialog] = useState<'rename' | 'delete' | null>(null);
 	const menuTriggerRef = useRef<HTMLButtonElement>(null);
@@ -51,21 +56,37 @@ export function DeckView() {
 	const tiles = useMemo(() => (deckCards ? getDeckImageTiles(deckCards) : []), [deckCards]);
 
 	useEffect(() => {
+		setDensity(readDeckDensity());
+	}, []);
+
+	useEffect(() => {
 		const id = new URLSearchParams(window.location.search).get('id');
 		if (!id) {
 			setState({ status: 'not-found' });
 			return;
 		}
 		let active = true;
+		const controller = new AbortController();
 		getDeck(id)
 			.then((deck) => {
 				if (!active) return;
 				setState(deck ? { status: 'success', deck } : { status: 'not-found' });
-				if (deck) document.title = `${deck.name} · ${SITE_NAME}`;
+				if (!deck) return;
+				document.title = `${deck.name} · ${SITE_NAME}`;
+				// Older decks lack the rules text Full art needs: complete them quietly in the background.
+				backfillDeckSnapshots(deck, {
+					api: scryfallApi,
+					space: spaceScryfallRequest,
+					signal: controller.signal,
+					save: refreshCardSnapshots,
+				})
+					.then((updated) => active && updated && setState({ status: 'success', deck: updated }))
+					.catch(() => undefined);
 			})
 			.catch(() => active && setState({ status: 'error' }));
 		return () => {
 			active = false;
+			controller.abort();
 		};
 	}, []);
 
@@ -157,6 +178,14 @@ export function DeckView() {
 							<Switch checked={compact} onCheckedChange={handleCompactChange} />
 							Compact
 						</Label>
+						<Button
+							variant="outline"
+							nativeButton={false}
+							render={<a href={withBase(`/deck/print?id=${encodeURIComponent(deck.id)}`)} />}
+						>
+							<PrinterIcon data-icon="inline-start" />
+							Print
+						</Button>
 						<DeckActionsMenu
 							deckName={deck.name}
 							triggerRef={menuTriggerRef}
@@ -217,6 +246,7 @@ export function DeckView() {
 										return (
 											<DeckCardRow
 												key={key}
+												deckId={deck.id}
 												card={card}
 												cardKey={key}
 												compact={compact}
@@ -230,6 +260,7 @@ export function DeckView() {
 						))}
 					</div>
 					<DeckImageGrid
+						deckId={deck.id}
 						tiles={tiles}
 						density={density}
 						highlightedKey={highlightedKey}
@@ -243,6 +274,7 @@ export function DeckView() {
 }
 
 interface DeckCardRowProps {
+	deckId: string;
 	card: DeckCard;
 	cardKey: string;
 	compact: boolean;
@@ -251,19 +283,40 @@ interface DeckCardRowProps {
 }
 
 // Memoized so a hover change re-renders only the two rows whose highlight changed.
-const DeckCardRow = memo(function DeckCardRow({ card, cardKey, compact, highlighted, onHighlight }: DeckCardRowProps) {
+const DeckCardRow = memo(function DeckCardRow({ deckId, card, cardKey, compact, highlighted, onHighlight }: DeckCardRowProps) {
+	const name = card.customName ?? card.name;
+	const customizable = isCustomizable(card.card);
 	return (
 		<li
 			onMouseEnter={() => onHighlight(cardKey)}
 			onMouseLeave={() => onHighlight(null)}
 			onFocus={() => onHighlight(cardKey)}
 			onBlur={() => onHighlight(null)}
-			className={cn('flex gap-2 rounded-sm px-1', compact ? 'py-px' : 'py-0.5', highlighted && 'bg-muted')}
+			className={cn('group/row flex items-center gap-2 rounded-sm px-1', !compact && 'py-0.5', highlighted && 'bg-muted')}
 		>
 			<span className="w-6 shrink-0 text-right tabular-nums text-muted-foreground">{card.quantity}</span>
-			<CardPreview card={card} className="min-w-0 truncate hover:underline">
-				{card.name}
+			{/* At least 24px tall in both densities (WCAG 2.5.8 target size). */}
+			<CardPreview card={card} className="flex min-h-6 min-w-0 items-center hover:underline">
+				<span className="truncate">{name}</span>
 			</CardPreview>
+			{isCustomized(card) && (
+				<Badge variant="outline" className={cn(compact && 'h-4 px-1.5 text-[0.65rem]')}>
+					Custom
+				</Badge>
+			)}
+			{customizable && (
+				<Button
+					variant="ghost"
+					size="icon-xs"
+					nativeButton={false}
+					render={<a href={getCardEditorHref(deckId, cardKey)} />}
+					aria-label={`Customize ${name}`}
+					title="Customize"
+					className="ml-auto opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+				>
+					<PencilIcon />
+				</Button>
+			)}
 		</li>
 	);
 });

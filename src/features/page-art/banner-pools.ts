@@ -1,0 +1,73 @@
+// Themed card pools for the decorative page banners. Each page shows one of its cards at random.
+// The first card is the build default: the art in the static HTML (and the one without JS).
+// A name Scryfall cannot resolve is skipped at build time with a warning.
+export const bannerPools = {
+	search: [
+		'Brainstorm',
+		'Demonic Tutor',
+		'Mystical Tutor',
+		'Enlightened Tutor',
+		'Worldly Tutor',
+		'Vampiric Tutor',
+		'Ponder',
+		'Preordain',
+		'Opt',
+		'Impulse',
+	],
+	decks: [
+		'Library of Alexandria',
+		'Library of Leng',
+		"Jace's Archivist",
+		'Bookwurm',
+		"Alhammarret's Archive",
+		'Tome Scour',
+		"Mind's Eye",
+		'Archivist',
+		'Tolarian Academy',
+	],
+	import: [
+		'Scroll Rack',
+		'Scroll of Fate',
+		'Scroll of Origins',
+		'Transmute Artifact',
+		'Fabricate',
+		"Courier's Capsule",
+		'Planar Portal',
+		'Gate to the Aether',
+		'Diabolic Intent',
+	],
+	print: [
+		'Copy Artifact',
+		'Clone',
+		'Phantasmal Image',
+		'Sculpting Steel',
+		'Spark Double',
+		'Mirror Image',
+		'Vesuvan Doppelganger',
+		'Copy Enchantment',
+		'Mirrormade',
+	],
+	settings: [
+		'Sol Ring',
+		'Mana Vault',
+		'Mind Stone',
+		'Tinker',
+		'Grim Monolith',
+		'Basalt Monolith',
+		'Mana Crypt',
+		'Thran Dynamo',
+		'Gilded Lotus',
+	],
+	notFound: [
+		'Lost in the Woods',
+		'Maze of Ith',
+		'Maze of Shadows',
+		'Lost in the Mist',
+		'Lost in a Labyrinth',
+		'Labyrinth of Skophos',
+		'Hedge Maze',
+		'Lost Isle Calling',
+	],
+} as const satisfies Record<string, readonly string[]>;
+
+export type BannerPoolKey = keyof typeof bannerPools;

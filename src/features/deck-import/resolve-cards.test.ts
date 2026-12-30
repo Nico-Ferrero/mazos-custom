@@ -195,8 +195,9 @@ describe('toDeckCardSnapshot', () => {
 			type_line: 'Legendary Creature',
 			mana_cost: '{U}{B}{R}',
 			artist: 'Someone',
-			oracle_text: 'not stored',
 			set_name: 'not stored',
+			released_at: '2020-01-01',
+			scryfall_uri: 'not stored',
 		});
 
 		expect(snapshot).toEqual({
@@ -209,9 +210,64 @@ describe('toDeckCardSnapshot', () => {
 			collector_number: '1',
 			artist: 'Someone',
 			card_faces: [
-				{ name: 'Kefka, Court Mage', image_uris: imageUris('https://img/front.jpg') },
+				{ name: 'Kefka, Court Mage', image_uris: imageUris('https://img/front.jpg'), oracle_text: 'long text' },
 				{ name: 'Kefka, Ruler of Ruin', image_uris: imageUris('https://img/back.jpg') },
 			],
 		});
+	});
+
+	it('keeps the rules, stats, colors and printing details the card styles need', () => {
+		const snapshot = toDeckCardSnapshot(
+			card('Sheoldred, the Apocalypse', {
+				type_line: 'Legendary Creature — Phyrexian Praetor',
+				oracle_text: 'Deathtouch',
+				flavor_text: 'Flavor.',
+				power: '4',
+				toughness: '5',
+				colors: ['B'],
+				color_identity: ['B'],
+				rarity: 'mythic',
+				full_art: false,
+				border_color: 'black',
+				frame_effects: ['legendary'],
+			}),
+		);
+
+		expect(snapshot).toMatchObject({
+			oracle_text: 'Deathtouch',
+			flavor_text: 'Flavor.',
+			power: '4',
+			toughness: '5',
+			colors: ['B'],
+			color_identity: ['B'],
+			rarity: 'mythic',
+			full_art: false,
+			border_color: 'black',
+			frame_effects: ['legendary'],
+		});
+	});
+
+	it('keeps loyalty and defense, and each face’s rules', () => {
+		const walker = toDeckCardSnapshot(card('Teferi, Hero of Dominaria', { oracle_text: '+1: Draw a card.', loyalty: '4' }));
+		const faces = toDeckCardSnapshot(
+			card('A // B', {
+				layout: 'transform',
+				card_faces: [
+					{ name: 'A', oracle_text: 'Front.', power: '1', toughness: '2', colors: ['R'] },
+					{ name: 'B', oracle_text: 'Back.', defense: '5', flavor_text: 'F.', loyalty: '3' },
+				],
+			}),
+		);
+
+		expect(walker).toMatchObject({ loyalty: '4' });
+		expect(faces.card_faces).toEqual([
+			{ name: 'A', oracle_text: 'Front.', power: '1', toughness: '2', colors: ['R'] },
+			{ name: 'B', oracle_text: 'Back.', defense: '5', flavor_text: 'F.', loyalty: '3' },
+		]);
+	});
+
+	it('stores empty rules text for a single-faced card without any, so it is not fetched again', () => {
+		expect(toDeckCardSnapshot(card('Vanilla')).oracle_text).toBe('');
+		expect(toDeckCardSnapshot(kefka).oracle_text).toBeUndefined();
 	});
 });

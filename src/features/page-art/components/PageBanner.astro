@@ -1,16 +1,39 @@
 ---
 import { scryfallApi } from '@/core/api/scryfall.client';
-import { fetchArtCrop } from '../art-crop';
+import { fetchArtPool } from '../art-crop';
+import { bannerPools, type BannerPoolKey } from '../banner-pools';
+import { waitForBannerRequest } from '../banner-spacer';
+import { pickBannerIndex } from '../pick-banner-art';
 
 interface Props {
-	cardName: string;
+	pool: BannerPoolKey;
 	title: string;
 	description?: string;
 }
 
-const { cardName, title, description } = Astro.props;
-// Build time: one request per page. A failure renders the same title block without art.
-const art = await fetchArtCrop(scryfallApi, cardName);
+const { pool: poolKey, title, description } = Astro.props;
+// Build time: one request per pool card. Failed cards are skipped; an empty pool renders
+// the same title block without art.
+const pool = await fetchArtPool(scryfallApi, bannerPools[poolKey], waitForBannerRequest);
+const art = pool[0];
+
+// The static HTML shows the first card. This inline script runs right after the banner is parsed,
+// before first paint, and swaps in a random card from the pool (never the one from the last visit).
+// `<` is escaped so no card text can close the script element.
+const pickerScript =
+	pool.length > 1 &&
+	`(function (banner, pick, pool, key) {
+	var storage;
+	try { storage = window.sessionStorage; } catch (error) {}
+	var index = pick(pool.length, key, Math.random, storage);
+	var art = pool[index];
+	var img = banner && banner.querySelector('[data-banner-art]');
+	var link = banner && banner.querySelector('[data-banner-credit]');
+	if (!art || !img || !link || index === 0) return;
+	img.src = art.artUrl;
+	link.href = art.scryfallUri;
+	link.textContent = 'Art: ' + art.name + ' by ' + art.artist;
+})(document.currentScript.previousElementSibling, ${pickBannerIndex.toString()}, ${JSON.stringify(pool).replaceAll('<', '\\u003c')}, ${JSON.stringify(`page-art:${poolKey}`)});`;
 ---
 
 <header class:list={['banner', art && 'has-art']}>
@@ -25,6 +48,7 @@ const art = await fetchArtCrop(scryfallApi, cardName);
 				decoding="async"
 				fetchpriority="high"
 				class="art"
+				data-banner-art
 			/>
 		)
 	}
@@ -35,13 +59,14 @@ const art = await fetchArtCrop(scryfallApi, cardName);
 	{
 		art && (
 			<p class="credit">
-				<a href={art.scryfallUri} target="_blank" rel="noreferrer">
+				<a href={art.scryfallUri} target="_blank" rel="noreferrer" data-banner-credit>
 					Art: {art.name} by {art.artist}
 				</a>
 			</p>
 		)
 	}
 </header>
+{pickerScript && <script is:inline set:html={pickerScript} />}
 
 <style>
 	.banner {

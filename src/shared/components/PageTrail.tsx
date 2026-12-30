@@ -1,4 +1,5 @@
 import { ArrowLeftIcon } from 'lucide-react';
+import { Fragment } from 'react';
 import { cn } from '@/shared/lib/utils';
 import {
 	Breadcrumb,
@@ -20,6 +21,8 @@ interface TrailLink {
 interface PageTrailProps {
 	// The section this page belongs to, e.g. "My decks".
 	parent: TrailLink;
+	// Optional links between the parent and the current page, e.g. the deck a card belongs to.
+	links?: TrailLink[];
 	// Name of the current page; undefined while it is still loading.
 	current: string | undefined;
 	// Explicit way back, e.g. to the user's last search. Omitted when the parent link is enough.
@@ -28,7 +31,7 @@ interface PageTrailProps {
 }
 
 // Compact "back link · breadcrumb" row shown above detail pages.
-export function PageTrail({ parent, current, back, className }: PageTrailProps) {
+export function PageTrail({ parent, links = [], current, back, className }: PageTrailProps) {
 	return (
 		<div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1', className)}>
 			{back && (
@@ -46,6 +49,16 @@ export function PageTrail({ parent, current, back, className }: PageTrailProps) 
 						<BreadcrumbLink href={parent.href}>{parent.label}</BreadcrumbLink>
 					</BreadcrumbItem>
 					<BreadcrumbSeparator />
+					{links.map((link) => (
+						<Fragment key={link.href}>
+							<BreadcrumbItem className="min-w-0">
+								<BreadcrumbLink href={link.href} className="truncate">
+									{link.label}
+								</BreadcrumbLink>
+							</BreadcrumbItem>
+							<BreadcrumbSeparator />
+						</Fragment>
+					))}
 					<BreadcrumbItem className="min-w-0">
 						{current === undefined ? (
 							<>

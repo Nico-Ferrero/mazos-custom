@@ -42,7 +42,8 @@ export function CardPrintings({ state, currentId, onRetry }: CardPrintingsProps)
 	);
 
 	return (
-		<section aria-labelledby="printings-heading" aria-busy={state.status === 'loading'} className="@container flex flex-col gap-4">
+		// Not a landmark of its own: the carousel inside is already the "Other printings" region.
+		<div aria-busy={state.status === 'loading'} className="@container flex flex-col gap-4">
 			{state.status === 'success' ? (
 				<PrintingsCarousel prints={state.prints} currentId={currentId} heading={heading} />
 			) : (
@@ -72,7 +73,7 @@ export function CardPrintings({ state, currentId, onRetry }: CardPrintingsProps)
 					</AlertAction>
 				</Alert>
 			)}
-		</section>
+		</div>
 	);
 }
 

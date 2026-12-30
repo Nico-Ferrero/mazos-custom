@@ -76,6 +76,15 @@ describe('getDeckImageTiles', () => {
 		expect(tile.src).toBe('https://img/front-normal.jpg');
 	});
 
+	it('names a customized card by its custom name and keeps the card to render it', () => {
+		const custom = deckCard('sol', { customName: 'Ring of the Sun' });
+
+		const [tile] = getDeckImageTiles([custom]);
+
+		expect(tile.name).toBe('Ring of the Sun');
+		expect(tile.card).toBe(custom);
+	});
+
 	it('has no image source when the snapshot has none', () => {
 		const [tile] = getDeckImageTiles([
 			deckCard('blank', { card: { name: 'blank', layout: 'normal', frame: '2015' } }),

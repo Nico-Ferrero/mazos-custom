@@ -20,10 +20,16 @@ export interface ScryfallCardFace {
 	power?: string;
 	toughness?: string;
 	loyalty?: string;
+	defense?: string;
 	flavor_text?: string;
 	artist?: string;
+	colors?: ScryfallColor[];
 	image_uris?: ScryfallImageUris;
 }
+
+export type ScryfallColor = 'W' | 'U' | 'B' | 'R' | 'G';
+
+export type ScryfallBorderColor = 'black' | 'white' | 'borderless' | 'silver' | 'gold' | 'yellow';
 
 export type ScryfallRarity = 'common' | 'uncommon' | 'rare' | 'special' | 'mythic' | 'bonus';
 
@@ -48,7 +54,14 @@ export interface ScryfallCard {
 	power?: string;
 	toughness?: string;
 	loyalty?: string;
+	defense?: string;
 	flavor_text?: string;
+	colors?: ScryfallColor[];
+	color_identity?: ScryfallColor[];
+	full_art?: boolean;
+	border_color?: ScryfallBorderColor;
+	// e.g. 'showcase', 'extendedart', 'inverted', 'etched', 'legendary'.
+	frame_effects?: string[];
 	scryfall_uri?: string;
 }
 

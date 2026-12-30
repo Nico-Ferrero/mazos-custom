@@ -35,3 +35,19 @@ export async function fetchArtCrop(api: HttpClient, cardName: string): Promise<P
 		return null;
 	}
 }
+
+// Build time: loads a banner's pool one card after another (`wait` spaces the requests).
+// Cards that fail are skipped, so a pool can come back shorter, or empty.
+export async function fetchArtPool(
+	api: HttpClient,
+	cardNames: readonly string[],
+	wait: () => Promise<void> = async () => {},
+): Promise<PageArt[]> {
+	const pool: PageArt[] = [];
+	for (const cardName of cardNames) {
+		await wait();
+		const art = await fetchArtCrop(api, cardName);
+		if (art) pool.push(art);
+	}
+	return pool;
+}

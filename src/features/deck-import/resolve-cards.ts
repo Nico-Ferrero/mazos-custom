@@ -73,9 +73,35 @@ export function toDeckCardSnapshot(card: ScryfallCard): DeckCardSnapshot {
 		set: card.set,
 		collector_number: card.collector_number,
 		artist: card.artist,
+		// A single-faced card without rules (a vanilla creature) stores '' so it reads as complete.
+		oracle_text: card.oracle_text ?? (card.card_faces ? undefined : ''),
+		flavor_text: card.flavor_text,
+		power: card.power,
+		toughness: card.toughness,
+		loyalty: card.loyalty,
+		defense: card.defense,
+		colors: card.colors,
+		color_identity: card.color_identity,
+		rarity: card.rarity,
+		full_art: card.full_art,
+		border_color: card.border_color,
+		frame_effects: card.frame_effects,
 		card_faces: card.card_faces?.map(
-			({ name, mana_cost, type_line, artist, image_uris }): DeckCardFaceSnapshot =>
-				dropUndefined({ name, mana_cost, type_line, artist, image_uris }),
+			(face): DeckCardFaceSnapshot =>
+				dropUndefined({
+					name: face.name,
+					mana_cost: face.mana_cost,
+					type_line: face.type_line,
+					artist: face.artist,
+					image_uris: face.image_uris,
+					oracle_text: face.oracle_text,
+					flavor_text: face.flavor_text,
+					power: face.power,
+					toughness: face.toughness,
+					loyalty: face.loyalty,
+					defense: face.defense,
+					colors: face.colors,
+				}),
 		),
 	};
 	return dropUndefined(snapshot);

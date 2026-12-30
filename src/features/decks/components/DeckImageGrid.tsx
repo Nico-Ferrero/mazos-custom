@@ -1,12 +1,18 @@
-import { withBase } from '@/shared/lib/paths';
+import { PencilIcon } from 'lucide-react';
 import { memo, useEffect, useRef } from 'react';
+import { getCardEditorHref } from '@/features/card-custom/customization';
+import { isCustomizable } from '@/features/card-custom/card-styles';
+import { useCustomCardImage } from '@/features/card-custom/use-custom-card-image';
+import { withBase } from '@/shared/lib/paths';
 import { usePrefersReducedMotion } from '@/shared/hooks/use-prefers-reduced-motion';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
 import type { DeckDensity } from '../deck-density';
 import type { DeckImageTile } from '../deck-images';
 
 interface DeckImageGridProps {
+	deckId: string;
 	tiles: DeckImageTile[];
 	highlightedKey: string | null;
 	onHighlight: (key: string | null) => void;
@@ -29,6 +35,7 @@ const TILE_LAYOUT: Record<DeckDensity, { grid: string; sizes: string }> = {
 // Every card of the deck as an image. On large screens it is its own scroll area, which
 // follows the card hovered in the list so its image is always in view.
 export function DeckImageGrid({
+	deckId,
 	tiles,
 	highlightedKey,
 	onHighlight,
@@ -59,6 +66,7 @@ export function DeckImageGrid({
 				{tiles.map((tile) => (
 					<ImageTile
 						key={tile.key}
+						deckId={deckId}
 						tile={tile}
 						sizes={layout.sizes}
 						highlighted={tile.key === highlightedKey}
@@ -71,6 +79,7 @@ export function DeckImageGrid({
 }
 
 interface ImageTileProps {
+	deckId: string;
 	tile: DeckImageTile;
 	sizes: string;
 	highlighted: boolean;
@@ -78,9 +87,13 @@ interface ImageTileProps {
 }
 
 // Memoized so a hover change re-renders only the two tiles whose highlight changed.
-const ImageTile = memo(function ImageTile({ tile, sizes, highlighted, onHighlight }: ImageTileProps) {
+const ImageTile = memo(function ImageTile({ deckId, tile, sizes, highlighted, onHighlight }: ImageTileProps) {
+	// Customized cards are rendered client-side; the original shows until the render is ready.
+	const custom = useCustomCardImage(tile.card);
+	const customizable = isCustomizable(tile.card.card);
+	const image = custom.status === 'ready' ? { src: custom.url, srcSet: undefined } : tile;
 	return (
-		<li data-tile-key={tile.key} className="relative">
+		<li data-tile-key={tile.key} className="group/tile relative">
 			<a
 				href={withBase(`/card?id=${encodeURIComponent(tile.scryfallId)}`)}
 				onMouseEnter={() => onHighlight(tile.key)}
@@ -94,10 +107,10 @@ const ImageTile = memo(function ImageTile({ tile, sizes, highlighted, onHighligh
 					'focus-visible:ring-3 focus-visible:ring-ring/50 data-highlighted:ring-2 data-highlighted:ring-primary',
 				)}
 			>
-				{tile.src ? (
+				{image.src ? (
 					<img
-						src={tile.src}
-						srcSet={tile.srcSet}
+						src={image.src}
+						srcSet={image.srcSet}
 						sizes={sizes}
 						alt={tile.name}
 						width={488}
@@ -116,6 +129,19 @@ const ImageTile = memo(function ImageTile({ tile, sizes, highlighted, onHighligh
 				<Badge className="pointer-events-none absolute top-1.5 right-1.5 tabular-nums">
 					<span className="sr-only">Quantity: </span>×{tile.quantity}
 				</Badge>
+			)}
+			{customizable && (
+				<Button
+					variant="secondary"
+					size="icon-sm"
+					nativeButton={false}
+					render={<a href={getCardEditorHref(deckId, tile.key)} />}
+					aria-label={`Customize ${tile.name}`}
+					title="Customize"
+					className="absolute right-1.5 bottom-1.5 opacity-0 shadow-sm group-hover/tile:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+				>
+					<PencilIcon />
+				</Button>
 			)}
 		</li>
 	);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpClient } from '@/core/api/http.client';
 import type { ScryfallCard, ScryfallImageUris } from '@/core/api/scryfall.types';
-import { fetchArtCrop } from './art-crop';
+import { fetchArtCrop, fetchArtPool } from './art-crop';
 
 function images(artCrop: string): ScryfallImageUris {
 	return { small: '', normal: '', large: '', png: '', art_crop: artCrop, border_crop: '' };
@@ -85,5 +85,41 @@ describe('fetchArtCrop', () => {
 			artist: 'Unknown artist',
 			scryfallUri: 'https://scryfall.com/search?q=!%22Sol%20Ring%22',
 		});
+	});
+});
+
+describe('fetchArtPool', () => {
+	function apiByName(failing: string[] = []) {
+		return fakeApi(async (_path, options) => {
+			const name = String(options?.query?.exact);
+			if (failing.includes(name)) throw new Error('not found');
+			return card({ name, image_uris: images(`https://art/${name}.jpg`) });
+		});
+	}
+
+	it('loads every card in order, one request after another', async () => {
+		const api = apiByName();
+		const wait = vi.fn(async () => {});
+
+		const pool = await fetchArtPool(api, ['Sol Ring', 'Mana Vault', 'Mind Stone'], wait);
+
+		expect(pool.map((art) => art.name)).toEqual(['Sol Ring', 'Mana Vault', 'Mind Stone']);
+		expect(wait).toHaveBeenCalledTimes(3);
+	});
+
+	it('skips cards that fail and keeps the order of the rest', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const api = apiByName(['Mana Vault']);
+
+		const pool = await fetchArtPool(api, ['Sol Ring', 'Mana Vault', 'Mind Stone']);
+
+		expect(pool.map((art) => art.name)).toEqual(['Sol Ring', 'Mind Stone']);
+	});
+
+	it('returns an empty pool when every card fails', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const api = apiByName(['Sol Ring']);
+
+		expect(await fetchArtPool(api, ['Sol Ring'])).toEqual([]);
 	});
 });

@@ -7,6 +7,8 @@ export interface DeckImageTile {
 	quantity: number;
 	src?: string;
 	srcSet?: string;
+	// The deck card itself, for tiles that render a customized image.
+	card: DeckCard;
 }
 
 // One image per deck card, in section display order. Double-faced cards show their front face.
@@ -18,9 +20,10 @@ export function getDeckImageTiles(cards: DeckCard[]): DeckImageTile[] {
 			.map((card) => ({
 				key: getDeckCardKey(card),
 				scryfallId: card.scryfallId,
-				name: card.name,
+				name: card.customName ?? card.name,
 				quantity: card.quantity,
 				...getDeckCardImage(card),
+				card,
 			})),
 	);
 }

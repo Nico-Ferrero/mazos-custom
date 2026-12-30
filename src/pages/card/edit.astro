@@ -1,11 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CardEditor } from '@/features/card-custom/components/CardEditor';
 
-// Route: /card/edit?deck=<deck-id>&card=<entry-id>
+// Route: /card/edit?deck=<deck-id>&card=<card-key>. Decks live in IndexedDB, so it loads client-side.
 ---
 
-<BaseLayout title="Customize card · Mazos Custom">
-	<h1>Customize card</h1>
-	<p>Upload your artwork, adjust the crop and rename the card. Rules text stays as the original.</p>
-	{/* TODO: <CardEditor client:load /> from features/card-editor */}
+<BaseLayout title="Customize card · Mazos Custom" width="wide">
+	<CardEditor client:load />
 </BaseLayout>

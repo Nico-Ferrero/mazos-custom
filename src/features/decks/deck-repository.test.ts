@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDeckRepository, type DeckRepository } from './deck-repository';
+import type { ScryfallCard } from '@/core/api/scryfall.types';
 import type { DeckCard } from './deck.types';
 import { createSampleDeckInput, SAMPLE_DECK_CARDS, SAMPLE_DECK_NAME } from './fixtures/sample-deck';
 
@@ -149,5 +150,90 @@ describe('deck repository reads (sample deck)', () => {
 		await repo.createDeck(createSampleDeckInput());
 
 		await expect(repo.getDeck('not-a-deck')).resolves.toBeUndefined();
+	});
+});
+
+describe('addCardToDeck', () => {
+	const counterspell: ScryfallCard = {
+		id: 'counterspell-id',
+		oracle_id: 'counterspell-oracle',
+		name: 'Counterspell',
+		layout: 'normal',
+		frame: '2015',
+		type_line: 'Instant',
+	};
+	const legend = (id: string): ScryfallCard => ({
+		id,
+		name: id,
+		layout: 'normal',
+		frame: '2015',
+		type_line: 'Legendary Creature — Elf',
+	});
+
+	it('appends a new card, bumps updatedAt and persists it', async () => {
+		const deck = await repo.createDeck({ name: 'Kefka', cards: [solRing] });
+		vi.setSystemTime(new Date('2026-01-02T00:00:00.000Z'));
+
+		const result = await repo.addCardToDeck(deck.id, counterspell, { section: 'sideboard' });
+
+		expect(result.status).toBe('added');
+		if (result.status !== 'added') return;
+		expect(result.quantity).toBe(1);
+		expect(result.deck.updatedAt).toBe('2026-01-02T00:00:00.000Z');
+		expect(result.deck.createdAt).toBe('2026-01-01T00:00:00.000Z');
+		expect(result.deck.cards).toHaveLength(2);
+		expect(result.deck.cards[1]).toMatchObject({ scryfallId: 'counterspell-id', section: 'sideboard', quantity: 1 });
+		await expect(repo.getDeck(deck.id)).resolves.toEqual(result.deck);
+	});
+
+	it('increments an existing entry with the same printing and section', async () => {
+		const deck = await repo.createDeck({ name: 'Kefka', cards: [solRing] });
+
+		const result = await repo.addCardToDeck(deck.id, { id: 'sol-ring-id', name: 'Sol Ring', layout: 'normal', frame: '2015' }, {
+			section: 'main',
+			quantity: 2,
+		});
+
+		expect(result).toMatchObject({ status: 'added', quantity: 3 });
+		expect((await repo.getDeck(deck.id))?.cards).toEqual([{ ...solRing, quantity: 3 }]);
+	});
+
+	it('defaults to one copy and refuses a third commander', async () => {
+		const deck = await repo.createDeck({ name: 'Partners', cards: [] });
+		await repo.addCardToDeck(deck.id, legend('a'), { section: 'commander' });
+		await repo.addCardToDeck(deck.id, legend('b'), { section: 'commander' });
+
+		const result = await repo.addCardToDeck(deck.id, legend('c'), { section: 'commander' });
+
+		expect(result).toEqual({ status: 'error', error: 'This deck already has two commanders.' });
+		expect((await repo.getDeck(deck.id))?.cards.map((card) => card.scryfallId)).toEqual(['a', 'b']);
+	});
+
+	it('returns not-found for an unknown deck and creates nothing', async () => {
+		await expect(repo.addCardToDeck('missing', counterspell, { section: 'main' })).resolves.toEqual({
+			status: 'not-found',
+		});
+		await expect(repo.listDecks()).resolves.toEqual([]);
+	});
+});
+
+describe('createDeckWithCard', () => {
+	it('creates a deck holding one copy of the card in the given section', async () => {
+		const card: ScryfallCard = { id: 'x', oracle_id: 'x-oracle', name: 'Ellivere', layout: 'normal', frame: '2015' };
+
+		const deck = await repo.createDeckWithCard('Ellivere deck', card, 'commander');
+
+		expect(deck.name).toBe('Ellivere deck');
+		expect(deck.cards).toEqual([
+			{
+				scryfallId: 'x',
+				oracleId: 'x-oracle',
+				name: 'Ellivere',
+				quantity: 1,
+				section: 'commander',
+				card: { name: 'Ellivere', layout: 'normal', frame: '2015', oracle_text: '' },
+			},
+		]);
+		await expect(repo.getDeck(deck.id)).resolves.toEqual(deck);
 	});
 });

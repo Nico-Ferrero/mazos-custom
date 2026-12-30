@@ -1,4 +1,4 @@
-import { CircleAlertIcon, ExternalLinkIcon, PlusIcon, SearchIcon, SearchXIcon } from 'lucide-react';
+import { CircleAlertIcon, ExternalLinkIcon, SearchIcon, SearchXIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { ScryfallCard } from '@/core/api/scryfall.types';
 import { PageTrail } from '@/shared/components/PageTrail';
@@ -13,6 +13,7 @@ import { SetIcon } from '@/features/card-search/components/SetIcon';
 import { EMPTY_FILTERS } from '@/features/card-search/search-query';
 import { DEFAULT_SEARCH_STATE, SEARCH_PATH, buildSearchHref } from '@/features/card-search/search-url';
 import { findSet, readCachedSets } from '@/features/card-search/sets';
+import { AddToDeckControl } from '@/features/decks/components/AddToDeckControl';
 import { getCardFaces } from '../card-details';
 import { useCardDetails, type CardState, type PrintsState } from '../use-card-details';
 import { CardFacePanel } from './CardFacePanel';
@@ -111,26 +112,20 @@ function CardDetailsView({ card, printsState, onRetry }: CardDetailsViewProps) {
 
 					<Separator />
 
-					<div className="flex flex-col gap-2">
-						<div className="flex flex-wrap gap-3">
-							<Button disabled aria-describedby="add-to-deck-hint">
-								<PlusIcon data-icon="inline-start" />
-								Add to deck
+					<div className="flex flex-col gap-4">
+						{/* Keyed by printing so the confirmation resets when another printing is shown. */}
+						<AddToDeckControl key={card.id} card={card} />
+						{card.scryfall_uri && (
+							<Button
+								variant="outline"
+								className="self-start"
+								nativeButton={false}
+								render={<a href={card.scryfall_uri} target="_blank" rel="noreferrer" />}
+							>
+								View on Scryfall
+								<ExternalLinkIcon data-icon="inline-end" />
 							</Button>
-							{card.scryfall_uri && (
-								<Button
-									variant="outline"
-									nativeButton={false}
-									render={<a href={card.scryfall_uri} target="_blank" rel="noreferrer" />}
-								>
-									View on Scryfall
-									<ExternalLinkIcon data-icon="inline-end" />
-								</Button>
-							)}
-						</div>
-						<p id="add-to-deck-hint" className="text-sm text-muted-foreground">
-							Decks are coming next. You will be able to add this card to one of your decks from here.
-						</p>
+						)}
 					</div>
 				</div>
 			</article>

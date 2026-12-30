@@ -1,15 +1,17 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageBanner from '@/features/page-art/components/PageBanner.astro';
+import { DeckPrint } from '@/features/deck-print/components/DeckPrint';
 
-// Route: /deck/print?id=<deck-id>
+// Route: /deck/print?id=<deck-id>. Decks live in IndexedDB, so the sheet is built client-side.
 ---
 
-<BaseLayout title="Print deck · Mazos Custom">
-	<PageBanner
-		cardName="Copy Artifact"
-		title="Print deck"
-		description="Paper size, playtest watermark and basic lands options, then download the PDF."
-	/>
-	{/* TODO: <PdfExport client:load /> from features/pdf-export */}
+<BaseLayout title="Print deck · Mazos Custom" width="wide">
+	<DeckPrint client:load>
+		<PageBanner
+			pool="print"
+			title="Print deck"
+			description="Choose the paper size and options, then download a PDF with nine cards per page at real size."
+		/>
+	</DeckPrint>
 </BaseLayout>
