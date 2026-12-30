@@ -5,8 +5,10 @@ import { buttonVariants } from '@/shared/ui/button';
 import { scryfallApi } from '@/core/api/scryfall.client';
 import { fetchHeroCards } from '@/features/home/hero-cards';
 import HeroHand from '@/features/home/components/HeroHand.astro';
+import { waitForBannerRequest } from '@/features/page-art/banner-spacer';
 
-const heroCards = await fetchHeroCards(scryfallApi);
+// Shares the build-time /cards/named queue with every PageBanner so they don't trip the rate limit together.
+const heroCards = await fetchHeroCards(scryfallApi, undefined, waitForBannerRequest);
 
 const steps = [
 	{ title: '1. Find', text: 'Search the full Scryfall catalog or paste a deck list.' },

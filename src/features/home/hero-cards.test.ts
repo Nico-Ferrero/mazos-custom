@@ -51,4 +51,19 @@ describe('fetchHeroCards', () => {
 
 		expect(result.map((c) => c.name)).toEqual(['Sol Ring']);
 	});
+
+	it('waits for its turn before every request', async () => {
+		const events: string[] = [];
+		const api = fakeApi(async (_path, options) => {
+			events.push(`get ${String(options?.query?.exact)}`);
+			return card(String(options?.query?.exact));
+		});
+		const wait = vi.fn(async () => {
+			events.push('wait');
+		});
+
+		await fetchHeroCards(api, ['Counterspell', 'Lightning Bolt'], wait);
+
+		expect(events).toEqual(['wait', 'get Counterspell', 'wait', 'get Lightning Bolt']);
+	});
 });
